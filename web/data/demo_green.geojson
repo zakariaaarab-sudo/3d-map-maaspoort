@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[5.2965, 51.743], [5.2985, 51.743], [5.2985, 51.745], [5.2965, 51.745], [5.2965, 51.743]]]}, "properties": {"name": "Demo park", "kind": "park", "source": "demo"}}]}

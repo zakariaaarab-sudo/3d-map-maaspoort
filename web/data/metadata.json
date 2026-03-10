@@ -1,0 +1,23 @@
+{
+  "area": "Maaspoort, 's-Hertogenbosch",
+  "bbox": {
+    "south": 51.725,
+    "west": 5.271,
+    "north": 51.7585,
+    "east": 5.333
+  },
+  "sources": [
+    {
+      "name": "OpenStreetMap via Overpass API",
+      "url": "https://overpass-api.de/",
+      "license": "ODbL"
+    }
+  ],
+  "feature_counts": {
+    "buildings": 0,
+    "roads": 0,
+    "water": 0,
+    "green": 0
+  },
+  "warning": "Could not fetch live OSM data in this environment: <urlopen error Tunnel connection failed: 403 Forbidden>"
+}
