@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Maaspoort Map (Den Bosch)</title>
+    <script src="https://unpkg.com/deck.gl@^9.0.0/dist.min.js"></script>
+    <style>
+      html, body, #container { margin:0; width:100%; height:100%; overflow:hidden; background:#06131f; color:#fff; font-family:Inter,Arial,sans-serif; }
+      .panel { position:absolute; top:12px; left:12px; background:rgba(11,22,34,.88); border:1px solid rgba(255,255,255,.2); border-radius:10px; padding:10px 12px; font-size:13px; line-height:1.4; z-index:10; max-width:460px; }
+      .panel div { margin:4px 0; }
+      .swatch { width:10px; height:10px; display:inline-block; border-radius:2px; margin-right:6px; }
+      .warn { margin-top:8px; color:#ffd4a8; }
+    </style>
+  </head>
+  <body>
+    <div class="panel">
+      <div><strong>Maaspoort 3D</strong></div>
+      <div><span class="swatch" style="background:#6e6e6e"></span>OSM basemap tiles</div>
+      <div><span class="swatch" style="background:#e8b24d"></span>Buildings (extruded)</div>
+      <div><span class="swatch" style="background:#4fb0ff"></span>Water</div>
+      <div><span class="swatch" style="background:#5acc79"></span>Green</div>
+      <div><span class="swatch" style="background:#ffffff"></span>Roads</div>
+      <div><span class="swatch" style="background:#ff5bd6"></span>Maaspoort bbox</div>
+      <div id="stats"></div>
+      <div id="warning" class="warn"></div>
+    </div>
+    <div id="container"></div>
+    <script>
+      const BBOX = { south: 51.7250, west: 5.2710, north: 51.7585, east: 5.3330 };
+      const INITIAL_VIEW_STATE = { longitude: 5.302, latitude: 51.742, zoom: 13.8, pitch: 55, bearing: 12 };
+      const bboxPolygon = { type:'FeatureCollection', features:[{ type:'Feature', properties:{name:'Maaspoort bbox'}, geometry:{ type:'Polygon', coordinates:[[[BBOX.west,BBOX.south],[BBOX.east,BBOX.south],[BBOX.east,BBOX.north],[BBOX.west,BBOX.north],[BBOX.west,BBOX.south]]] }}] };
+
+      async function loadJson(path, fallback = null) {
+        try { const r = await fetch(path); if (!r.ok) throw new Error(path); return await r.json(); }
+        catch { return fallback; }
+      }
+
+      function makeTileLayer() {
+        return new deck.TileLayer({
+          id: 'osm-raster-tiles', data: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', minZoom: 0, maxZoom: 19, tileSize: 256,
+          renderSubLayers: props => { const b = props.tile.boundingBox; return new deck.BitmapLayer(props, { image: props.data, bounds: [b[0][0], b[0][1], b[1][0], b[1][1]] }); }
+        });
+      }
+
+      function countAll(layers) { return layers.reduce((a, fc) => a + (fc?.features?.length || 0), 0); }
+
+      async function maybeLoadDemoData(current) {
+        if (countAll(current) > 0) return { data: current, demo: false };
+        const empty = { type:'FeatureCollection', features:[] };
+        const demo = await Promise.all([
+          loadJson('./data/demo_buildings.geojson', empty),
+          loadJson('./data/demo_roads.geojson', empty),
+          loadJson('./data/demo_water.geojson', empty),
+          loadJson('./data/demo_green.geojson', empty)
+        ]);
+        return { data: demo, demo: countAll(demo) > 0 };
+      }
+
+      async function buildMap() {
+        const empty = { type:'FeatureCollection', features:[] };
+        const metadata = await loadJson('./data/metadata.json', null);
+        let layersData = await Promise.all([
+          loadJson('./data/buildings.geojson', empty),
+          loadJson('./data/roads.geojson', empty),
+          loadJson('./data/water.geojson', empty),
+          loadJson('./data/green.geojson', empty)
+        ]);
+
+        const resolved = await maybeLoadDemoData(layersData);
+        layersData = resolved.data;
+        const [buildings, roads, water, green] = layersData;
+
+        document.getElementById('stats').textContent = `buildings: ${buildings.features.length} · roads: ${roads.features.length} · water: ${water.features.length} · green: ${green.features.length}`;
+        const warningEl = document.getElementById('warning');
+        if (resolved.demo) {
+          warningEl.textContent = 'Live data unavailable in this environment, showing bundled demo data so you can still see the 3D map.';
+        } else if (metadata?.warning) {
+          warningEl.textContent = `Note: ${metadata.warning}`;
+        }
+
+        const layers = [
+          makeTileLayer(),
+          new deck.GeoJsonLayer({ id:'bbox', data:bboxPolygon, filled:false, stroked:true, getLineColor:[255,91,214,220], getLineWidth:3, lineWidthUnits:'pixels' }),
+          new deck.GeoJsonLayer({ id:'green', data:green, filled:true, stroked:false, getFillColor:[90,204,121,120], pickable:true }),
+          new deck.GeoJsonLayer({ id:'water', data:water, filled:true, stroked:true, getFillColor:[79,176,255,140], getLineColor:[79,176,255,200], getLineWidth:2, lineWidthUnits:'pixels', pickable:true }),
+          new deck.GeoJsonLayer({ id:'roads', data:roads, filled:false, stroked:true, getLineColor:[255,255,255,170], getLineWidth:f=>['motorway','trunk','primary'].includes(f.properties.highway||'')?3:(['secondary','tertiary'].includes(f.properties.highway||'')?2:1), lineWidthUnits:'pixels', pickable:true }),
+          new deck.GeoJsonLayer({ id:'buildings', data:buildings, extruded:true, filled:true, wireframe:false, getElevation:f=>Number(f.properties.height||8), getFillColor:f=>{ const h=Number(f.properties.height||8); return [Math.min(255,120+h*4),178,77,220]; }, material:{ambient:.45,diffuse:.55,shininess:8,specularColor:[255,255,255]}, pickable:true })
+        ];
+
+        new deck.DeckGL({ container:'container', initialViewState:INITIAL_VIEW_STATE, controller:true, layers,
+          getTooltip: ({object}) => object && { html: Object.entries(object.properties||{}).map(([k,v])=>`<b>${k}</b>: ${v}`).join('<br/>') }
+        });
+      }
+      buildMap();
+    </script>
+  </body>
+</html>
