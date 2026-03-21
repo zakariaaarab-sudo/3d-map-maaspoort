@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Honda Civic MB3 Turbo Route Simulator</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="layout">
+      <section class="panel intro">
+        <p class="eyebrow">Beste stack: Web + Three.js + JavaScript</p>
+        <h1>Honda Civic D15Z8 MB3 1998 turbo route simulator</h1>
+        <p>
+          Interactieve simulatie voor een <strong>1:1 3D-weergave</strong> van een Honda Civic MB3
+          met <strong>kleine Garrett turbo</strong>, <strong>0,5 bar boost</strong>,
+          <strong>intercooler</strong> en <strong>Haltech ECU dyno tune</strong>.
+          De route loopt van <strong>Den Bosch naar Innsbruck</strong> en rekent verbruik,
+          vermogensvraag en klimprestaties op <strong>10% helling</strong> door.
+        </p>
+        <div class="stack-grid">
+          <article>
+            <h2>Beste applicatie</h2>
+            <p>
+              <strong>Three.js in een webapp</strong> is hier de beste runtime-oplossing: direct visueel,
+              interactief, eenvoudig uitbreidbaar met telemetry, route-data en voertuigfysica.
+            </p>
+          </article>
+          <article>
+            <h2>Beste code-taal</h2>
+            <p>
+              <strong>JavaScript</strong> is het meest praktisch voor deze repo: native in de browser,
+              ideaal voor UI, 3D rendering en realtime simulatie zonder extra build-stap.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel controls">
+        <h2>Simulatieparameters</h2>
+        <div class="control-grid">
+          <label>
+            Kruissnelheid op vlakke weg
+            <input id="speed" type="range" min="80" max="140" value="110" step="5" />
+            <span><output id="speedValue">110</output> km/u</span>
+          </label>
+          <label>
+            Totale massa voertuig
+            <input id="mass" type="range" min="1100" max="1400" value="1240" step="10" />
+            <span><output id="massValue">1240</output> kg</span>
+          </label>
+          <label>
+            Boost gebruik op route
+            <input id="boostUse" type="range" min="0" max="100" value="28" step="1" />
+            <span><output id="boostValue">28</output>% van de rit</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel results">
+        <h2>Resultaten</h2>
+        <div class="metrics" id="metrics"></div>
+      </section>
+
+      <section class="panel assumptions">
+        <h2>Aannames voor deze Civic build</h2>
+        <ul>
+          <li>D15Z8 1.5 VTEC-E, basis circa 114 pk en 138 Nm.</li>
+          <li>Met kleine Garrett turbo, 0,5 bar, intercooler en goede tune: circa 155 pk en 190 Nm.</li>
+          <li>Drivetrain loss geschat op 15%, dus ongeveer 132 pk aan de wielen.</li>
+          <li>Luchtweerstand, rolweerstand en hellingskracht worden apart doorgerekend.</li>
+          <li>Routeafstand Den Bosch → Innsbruck geschat op 858 km over snelwegprofiel.</li>
+        </ul>
+      </section>
+
+      <section class="panel visual">
+        <div class="visual-header">
+          <div>
+            <h2>1:1 3D conceptmodel</h2>
+            <p>
+              Geschaalde MB3-benadering met carrosserie, ramen, wielen, intercooler en turbo-indicatie.
+              Voor een echte 1-op-1 productieversie adviseert deze app een nauwkeurige GLB-export uit Blender.
+            </p>
+          </div>
+          <div class="dimensions">
+            <span>Lengte 4,48 m</span>
+            <span>Breedte 1,69 m</span>
+            <span>Hoogte 1,40 m</span>
+            <span>Wielbasis 2,62 m</span>
+          </div>
+        </div>
+        <div id="scene"></div>
+      </section>
+    </main>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
